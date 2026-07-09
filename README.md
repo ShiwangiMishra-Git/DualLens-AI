@@ -13,7 +13,7 @@
 [![HLD](https://img.shields.io/badge/docs-HLD-informational)](docs/HLD.md)
 [![LLD](https://img.shields.io/badge/docs-LLD-informational)](docs/LLD.md)
 [![Streamlit App](https://img.shields.io/badge/streamlit-demo-FF4B4B?logo=streamlit)](app.py)
-[![HF Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Demo-yellow)](https://huggingface.co/spaces/shivMi/DualLens-AI)
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Live%20Demo-yellow)](https://huggingface.co/spaces/shivMi/DualLens-AI)
 
 An investment ranking system for five major tech companies (MSFT, GOOGL, AMZN, NVDA, IBM) that combines **quantitative financial analysis** with **qualitative AI initiative analysis** using RAG, LLM signal extraction, and deterministic Python scoring.
 
