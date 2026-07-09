@@ -2,18 +2,17 @@
 
 > **Dual-lens investment intelligence** — quantitative financial metrics meet qualitative AI initiative analysis, ranked deterministically across three investor strategies.
 
+### 🚀 [Try the Live Demo on Hugging Face →](https://huggingface.co/spaces/shivMi/DualLens-AI)
+
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![LangChain](https://img.shields.io/badge/LangChain-0.3.25-green)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-1.3.4-orange)
 ![Status](https://img.shields.io/badge/status-active-brightgreen)
-
 [![View Notebook](https://img.shields.io/badge/nbviewer-View%20Executed%20Notebook-orange?logo=jupyter)](https://nbviewer.org/github/ShiwangiMishra-Git/DualLens-AI/blob/master/notebooks/DualLens_Analytics_executed.ipynb)
 [![HTML Report](https://img.shields.io/badge/report-HTML%20Export-blueviolet)](https://htmlpreview.github.io/?https://raw.githubusercontent.com/ShiwangiMishra-Git/DualLens-AI/master/reports/DualLens_Analytics_executed.html)
 [![HLD](https://img.shields.io/badge/docs-HLD-informational)](docs/HLD.md)
 [![LLD](https://img.shields.io/badge/docs-LLD-informational)](docs/LLD.md)
-[![Streamlit App](https://img.shields.io/badge/streamlit-demo-FF4B4B?logo=streamlit)](app.py)
-[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Live%20Demo-yellow)](https://huggingface.co/spaces/shivMi/DualLens-AI)
 
 An investment ranking system for five major tech companies (MSFT, GOOGL, AMZN, NVDA, IBM) that combines **quantitative financial analysis** with **qualitative AI initiative analysis** using RAG, LLM signal extraction, and deterministic Python scoring.
 
@@ -240,7 +239,7 @@ DualLens-AI/
 | Streamlit UI | Rankings and RAG Q&A accessible in a browser without running a notebook | ✅ Done — `app.py` |
 | Persist ChromaDB to disk | Scale beyond 5 companies without re-embedding on every run | Pending |
 | Add `revenueGrowth`, `forwardPE`, `freeCashflow` | Distinguish profitable growers from large-but-stagnant companies | Pending |
-| Deploy to Hugging Face Spaces | Public URL for portfolio showcase | Pending |
+| Deploy to Hugging Face Spaces | Public URL for portfolio showcase | ✅ Done — [Live Demo](https://huggingface.co/spaces/shivMi/DualLens-AI) |
 | Real-time news + earnings transcripts | Keep rankings current beyond static PDFs | Pending |
 | Agentic architecture | Orchestrator dynamically selects tools; reflects and retries on low-confidence results | Pending |
 
