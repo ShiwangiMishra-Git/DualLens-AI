@@ -114,6 +114,18 @@ Here is how data moves through the full system:
                          │  A separate "judge" AI (gpt-4o)    │
                          │  scores the system's outputs on    │
                          │  3 dimensions: 1–5 each            │
+                         └─────────────────────────┬──────────┘
+                                                   │
+                         ┌─────────────────────────▼──────────┐
+                         │       STREAMLIT UI (app.py)        │
+                         │                                    │
+                         │  Tab 1: Investment Ranking         │
+                         │    Strategy selector → instant     │
+                         │    ranking from cached signals     │
+                         │  Tab 2: AI Q&A                     │
+                         │    Free-text → live RAG answer     │
+                         │  Tab 3: Financial Data             │
+                         │    Live yfinance metrics + chart   │
                          └────────────────────────────────────┘
 ```
 
@@ -285,6 +297,7 @@ On every subsequent run, the system loads cached files and skips the heavy lifti
 | Financial data | yfinance | Free, reliable, covers all 5 companies |
 | Scoring & analysis | Python (pandas, numpy) | Deterministic, auditable, no LLM dependency |
 | Visualisation | matplotlib | Standard; sufficient for price trend and bar charts |
+| Demo UI | Streamlit | Minimal boilerplate; strategy selector and three tabs ship in ~200 lines |
 
 ---
 

@@ -30,10 +30,14 @@ DualLens-AI
 │   └── Weight sensitivity analysis
 ├── Component 6  — Explanation Layer
 │   └── Constrained explanation prompt
-└── Component 7  — Evaluation Layer
-    ├── Signal Groundedness evaluator
-    ├── Explanation Consistency evaluator
-    └── Explanation Relevance evaluator
+├── Component 7  — Evaluation Layer
+│   ├── Signal Groundedness evaluator
+│   ├── Explanation Consistency evaluator
+│   └── Explanation Relevance evaluator
+└── Component 8  — Streamlit UI (app.py)
+    ├── Tab 1: Investment Ranking (cached scoring, no LLM)
+    ├── Tab 2: AI Q&A (live RAG)
+    └── Tab 3: Financial Data (live yfinance + chart)
 ```
 
 ---
@@ -662,6 +666,61 @@ Step 5 — Final Score: 1–5
 
 ---
 
+## Component 8 — Streamlit UI (app.py)
+
+The Streamlit UI exposes the notebook's pipeline to a browser without requiring users to run a notebook. It is organised into three tabs and is intentionally split into a no-LLM path (ranking) and an on-demand LLM path (Q&A).
+
+### Architecture
+
+```
+app.py
+├── _load_credentials()        reads config.json or OPENAI_API_KEY / OPENAI_BASE_URL env vars
+│
+├── Tab 1 — Investment Ranking (no LLM calls at runtime)
+│   ├── load_ai_features()     @st.cache_data — reads cache/ai_features.json
+│   ├── load_financial_data()  @st.cache_data — live yfinance fetch, cached per session
+│   ├── compute_ai_score()     mirrors notebook Section 5B exactly
+│   ├── compute_fin_scores()   mirrors notebook Section 5B exactly
+│   └── rank_companies()       Python sort; strategy selector re-runs on every sidebar change
+│
+├── Tab 2 — AI Q&A (live LLM calls on each question)
+│   ├── get_vectorstore()      @st.cache_resource — builds ChromaDB from PDFs once per session
+│   ├── _extract_companies()   keyword filter; mirrors notebook extract_companies()
+│   └── rag_answer()           retrieves k=5 chunks → GPT-4o-mini → answer
+│
+└── Tab 3 — Financial Data
+    ├── load_financial_data()  reuses Tab 1 cache
+    └── stock price chart      yfinance 3-year history → matplotlib
+```
+
+### Key implementation decisions
+
+> **Decision: `@st.cache_data` for features, `@st.cache_resource` for the vector store**
+>
+> `@st.cache_data` serialises the return value and is safe for DataFrames and dicts — the right choice for `ai_features.json` (a small dict) and yfinance data. `@st.cache_resource` holds the object in memory across sessions without serialisation — necessary for the ChromaDB `Chroma` instance, which is not serialisable. Using the wrong decorator would either silently re-embed the PDFs on every user interaction or crash on serialisation.
+
+> **Decision: Ranking tab makes zero LLM calls**
+>
+> The scoring engine (`compute_ai_score`, `compute_fin_scores`, `rank_companies`) is pure Python, identical to the notebook. All inputs — AI signals and financial metrics — are either cached on disk or fetched from yfinance. Switching strategies in the sidebar reruns the scoring instantly with no API dependency. This means the ranking tab works even if the API key is absent or the proxy is down.
+
+> **Decision: Credentials loaded once at module import, passed explicitly to constructors**
+>
+> `_load_credentials()` runs at import time and writes to `os.environ`. It also returns a `_CREDS` dict that is passed explicitly to `OpenAIEmbeddings` and `ChatOpenAI` constructors. The dual approach handles two failure modes: libraries that read env vars internally (LangChain internals), and cached resource functions where env vars set after module load may not be visible.
+
+### Recommendation thresholds
+
+`app.py` uses the same 5-tier thresholds as the notebook (see Scoring Summary):
+
+| Total Score | Recommendation |
+|-------------|---------------|
+| ≥ 4.0 | **Strong Buy** |
+| ≥ 3.2 | **Buy** |
+| ≥ 2.5 | **Hold** |
+| ≥ 1.5 | **Sell** |
+| < 1.5 | **Strong Sell** |
+
+---
+
 ## Scoring Summary
 
 | Score Component | Formula | Max |
@@ -672,9 +731,13 @@ Step 5 — Final Score: 1–5
 
 | Recommendation | Threshold |
 |---------------|-----------|
-| **Buy** | Total ≥ 3.25 |
-| **Hold** | 2.50 ≤ Total < 3.25 |
-| **Sell** | Total < 2.50 |
+| **Strong Buy** | Total ≥ 4.0 |
+| **Buy** | 3.2 ≤ Total < 4.0 |
+| **Hold** | 2.5 ≤ Total < 3.2 |
+| **Sell** | 1.5 ≤ Total < 2.5 |
+| **Strong Sell** | Total < 1.5 |
+
+These thresholds are used in both the notebook (`Section 5B`) and `app.py`.
 
 ---
 

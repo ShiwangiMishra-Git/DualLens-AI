@@ -12,6 +12,7 @@
 [![HTML Report](https://img.shields.io/badge/report-HTML%20Export-blueviolet)](https://htmlpreview.github.io/?https://raw.githubusercontent.com/ShiwangiMishra-Git/DualLens-AI/master/reports/DualLens_Analytics_executed.html)
 [![HLD](https://img.shields.io/badge/docs-HLD-informational)](docs/HLD.md)
 [![LLD](https://img.shields.io/badge/docs-LLD-informational)](docs/LLD.md)
+[![Streamlit App](https://img.shields.io/badge/streamlit-demo-FF4B4B?logo=streamlit)](app.py)
 
 An investment ranking system for five major tech companies (MSFT, GOOGL, AMZN, NVDA, IBM) that combines **quantitative financial analysis** with **qualitative AI initiative analysis** using RAG, LLM signal extraction, and deterministic Python scoring.
 
@@ -181,6 +182,14 @@ Create a `config.json` file in the project root:
 
 Open `notebooks/DualLens_Analytics.ipynb` and run all cells top-to-bottom.
 
+### 5. Run the Streamlit demo (optional)
+
+```bash
+streamlit run app.py
+```
+
+Opens at `http://localhost:8501`. The **Investment Ranking** tab loads instantly from `cache/ai_features.json` — no API key required. The **AI Q&A** tab makes live RAG calls and needs `config.json`.
+
 - The PDF zip is automatically extracted to `data/Companies-AI-Initiatives/` on first run
 - Generated summaries, signal extractions, and explanations are cached in `cache/` — subsequent runs skip expensive LLM calls
 - The stock price chart is saved to `outputs/`
@@ -193,6 +202,7 @@ Open `notebooks/DualLens_Analytics.ipynb` and run all cells top-to-bottom.
 DualLens-AI/
 ├── README.md                              ← this file
 ├── requirements.txt                       ← pinned dependencies
+├── app.py                                 ← Streamlit demo (3 tabs: ranking, Q&A, financials)
 ├── .gitignore
 ├── config.json                            ← API credentials (create locally; gitignored)
 ├── LICENSE                                ← MIT
@@ -224,13 +234,14 @@ DualLens-AI/
 
 ## Future Scope
 
-| Enhancement | What It Enables |
-|---|---|
-| Persist ChromaDB to disk | Scale beyond 5 companies without re-embedding on every run |
-| Add `revenueGrowth`, `forwardPE`, `freeCashflow` | Distinguish profitable growers from large-but-stagnant companies |
-| Streamlit / Gradio UI | Make rankings accessible to non-technical investors |
-| Real-time news + earnings transcripts | Keep rankings current beyond static PDFs |
-| Agentic architecture | Orchestrator dynamically selects tools; reflects and retries on low-confidence results |
+| Enhancement | What It Enables | Status |
+|---|---|---|
+| Streamlit UI | Rankings and RAG Q&A accessible in a browser without running a notebook | ✅ Done — `app.py` |
+| Persist ChromaDB to disk | Scale beyond 5 companies without re-embedding on every run | Pending |
+| Add `revenueGrowth`, `forwardPE`, `freeCashflow` | Distinguish profitable growers from large-but-stagnant companies | Pending |
+| Deploy to Hugging Face Spaces | Public URL for portfolio showcase | Pending |
+| Real-time news + earnings transcripts | Keep rankings current beyond static PDFs | Pending |
+| Agentic architecture | Orchestrator dynamically selects tools; reflects and retries on low-confidence results | Pending |
 
 ---
 
