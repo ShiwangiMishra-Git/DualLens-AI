@@ -5,7 +5,7 @@ Ranks GOOGL, MSFT, IBM, NVDA, AMZN for investment by combining:
   - Live yfinance financial data
   - RAG Q&A backed by ChromaDB + GPT-4o-mini (on-demand, Q&A tab only)
 """
-import os, json, re
+import os, json, re, time
 import streamlit as st
 import pandas as pd
 import yfinance as yf
@@ -143,11 +143,25 @@ def load_ai_features() -> dict:
     with open(CACHE_JSON) as f:
         return json.load(f)
 
-@st.cache_data(show_spinner="Fetching financial data from Yahoo Finance…")
+def _fetch_ticker_info(symbol: str, retries: int = 3) -> dict:
+    for attempt in range(retries):
+        try:
+            info = yf.Ticker(symbol).info
+            if info and info.get("marketCap"):
+                return info
+        except Exception:
+            pass
+        time.sleep(2 ** attempt)   # 1s → 2s → 4s backoff
+    return {}
+
+@st.cache_data(show_spinner="Fetching financial data from Yahoo Finance…", ttl=3600)
 def load_financial_data() -> pd.DataFrame:
     records = {}
+    any_missing = False
     for symbol in COMPANIES:
-        info = yf.Ticker(symbol).info
+        info = _fetch_ticker_info(symbol)
+        if not info:
+            any_missing = True
         records[symbol] = {
             "Market Cap":     (info.get("marketCap",    0) or 0) / 1e9,
             "P/E Ratio":      info.get("trailingPE",    0) or 0,
@@ -155,9 +169,12 @@ def load_financial_data() -> pd.DataFrame:
             "Beta":           info.get("beta",          0) or 0,
             "Total Revenue":  (info.get("totalRevenue", 0) or 0) / 1e9,
         }
-    return pd.DataFrame.from_dict(records, orient="index")
+    df = pd.DataFrame.from_dict(records, orient="index")
+    if any_missing:
+        st.warning("⚠️ Yahoo Finance rate limit reached — some financial data is missing. Retrying automatically in 1 hour.")
+    return df
 
-@st.cache_resource(show_spinner="Building vector store from PDFs (one-time ~30s)…")
+@st.cache_resource(show_spinner="Reading company AI documents for the first time — takes about 30 seconds…")
 def get_vectorstore():
     embedding_model = OpenAIEmbeddings(
         model="text-embedding-ada-002",
@@ -414,7 +431,7 @@ with tab_rank:
 # ── TAB 2: AI Q&A ─────────────────────────────────────────────────────────────
 with tab_qa:
     st.subheader("Ask about AI Initiatives")
-    st.caption("Answers retrieved from the 5 company PDFs via RAG. First question builds the vector store (~30s).")
+    st.caption("Answers sourced directly from each company's AI initiative documents. First question takes ~30s to index the documents.")
 
     if not _CREDS["api_key"]:
         st.warning(
@@ -438,7 +455,7 @@ with tab_qa:
             placeholder="What are NVDA's three key AI initiatives?",
         )
         if st.button("Ask", type="primary") and question.strip():
-            with st.spinner("Retrieving context and generating answer…"):
+            with st.spinner("Searching documents and generating answer…"):
                 answer = rag_answer(question.strip())
             st.markdown("**Answer:**")
             st.markdown(answer)
@@ -459,13 +476,17 @@ with tab_fin:
     )
 
     st.subheader("Stock Price Trends — 3 Year")
-    fig, ax = plt.subplots(figsize=(11, 4))
-    for symbol in COMPANIES:
-        data = yf.Ticker(symbol).history(period="3y")
-        ax.plot(data.index, data["Close"], label=symbol, linewidth=1.5)
-    ax.set_xlabel("Date")
-    ax.set_ylabel("Price (USD)")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-    fig.tight_layout()
-    st.pyplot(fig)
+    try:
+        fig, ax = plt.subplots(figsize=(11, 4))
+        for symbol in COMPANIES:
+            data = yf.Ticker(symbol).history(period="3y")
+            if not data.empty:
+                ax.plot(data.index, data["Close"], label=symbol, linewidth=1.5)
+        ax.set_xlabel("Date")
+        ax.set_ylabel("Price (USD)")
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+        fig.tight_layout()
+        st.pyplot(fig)
+    except Exception:
+        st.warning("Price chart unavailable — Yahoo Finance rate limit reached. Refresh in a minute.")
