@@ -11,7 +11,7 @@
 ![Status](https://img.shields.io/badge/status-active-brightgreen)
 [![View Notebook](https://img.shields.io/badge/nbviewer-View%20Executed%20Notebook-orange?logo=jupyter)](https://nbviewer.org/github/ShiwangiMishra-Git/DualLens-AI/blob/master/notebooks/DualLens_Analytics_executed.ipynb)
 [![HTML Report](https://img.shields.io/badge/report-HTML%20Export-blueviolet)](https://htmlpreview.github.io/?https://raw.githubusercontent.com/ShiwangiMishra-Git/DualLens-AI/master/reports/DualLens_Analytics_executed.html)
-[![HLD](https://img.shields.io/badge/docs-HLD-informational)](docs/HLD.md)
+[![HLD](https://img.shields.io/badge/docs-HLD-informational)](docs/SYSTEM_DESIGN.md)
 [![LLD](https://img.shields.io/badge/docs-LLD-informational)](docs/LLD.md)
 
 An investment ranking system for five major tech companies (MSFT, GOOGL, AMZN, NVDA, IBM) that combines **quantitative financial analysis** with **qualitative AI initiative analysis** using RAG, LLM signal extraction, and deterministic Python scoring.
@@ -39,39 +39,40 @@ Five company PDFs exceeded the model's context window. A RAG pipeline with map-r
 
 ---
 
-## Architecture
+## High-level architecture and workflow
 
-```
-  ┌─────────────────────────────────────────────────────────┐
-  │                      DATA INPUTS                        │
-  └──────────────┬──────────────────────────┬───────────────┘
-                 │                          │
-  ┌──────────────▼──────────┐  ┌────────────▼──────────────┐
-  │  Financial Data         │  │  AI Initiatives (PDFs)    │
-  │  yfinance — 5 metrics   │  │  5 company PDFs           │
-  └──────────────┬──────────┘  └────────────┬──────────────┘
-                 │                          │
-                 │             ┌────────────▼──────────────┐
-                 │             │  RAG Pipeline             │
-                 │             │  ChromaDB + map-reduce    │
-                 │             │  → per-company AI summary │
-                 │             └────────────┬──────────────┘
-                 │                          │
-                 │             ┌────────────▼──────────────┐
-                 │             │  LLM Signal Extractor     │
-                 │             │  gpt-4o-mini              │
-                 │             │  8 signals × 5 companies  │
-                 │             │  Output: none/partial/full│
-                 │             └────────────┬──────────────┘
-                 │                          │
-                 └──────────────┬───────────┘
-                                ▼
-  ┌─────────────────────────────────────────────────────────┐
-  │           Python Scoring Engine (Deterministic)         │
-  │   AI Score  = Σ (signal_weight × SIGNAL_LEVELS[label]) │
-  │   Fin Score = Σ (rank_score × strategy_weight)         │
-  │   Total     = AI Score + Financial Score                │
-  └─────────────────────────────────────────────────────────┘
+The live app runs its tab workflows in one Streamlit server process. The Jupyter notebook prepares the AI signal inputs offline. [System design](docs/SYSTEM_DESIGN.md) · [Architecture pillars](docs/SYSTEM_DESIGN.md#architecture-pillars) · [Event sequence](docs/SYSTEM_DESIGN.md#event-sequence)
+
+```mermaid
+flowchart TD
+    Client["Browser client (Streamlit)"] -->|Use a tab| Handler
+    Notebook["Offline preparation (Jupyter notebook)"] -->|Write AI feature file| Scoring
+    subgraph Backend["Application server (one Python process)"]
+        Handler["Tab handlers"]
+        subgraph Workflow["Workflow boundary"]
+            Scoring["Deterministic scoring (Python)"]
+            Retrieval["Document Q&A (RAG with Chroma)"]
+            Charts["Financial metrics and price history"]
+        end
+        Handler -->|Investment ranking| Scoring
+        Handler -->|Document Q&A| Scope["Company scope filter"] --> Retrieval
+        Handler -->|Financial data| Charts
+    end
+    Market["Market data (Yahoo Finance)"] --> Scoring
+    Market --> Charts
+    Retrieval <-->|Model context and responses| Model["Model API (OpenAI-compatible)"]
+    Scoring --> Result["Display ranking, chart, or answer"]
+    Charts --> Result
+    Retrieval --> Result
+
+    classDef access fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef workflow fill:#ede9fe,stroke:#7c3aed,color:#2e1065
+    classDef validation fill:#dcfce7,stroke:#15803d,color:#14532d
+    class Client,Handler,Result access
+    class Scoring,Retrieval,Charts workflow
+    class Scope validation
+    style Backend fill:transparent,stroke:#64748b,stroke-width:2px
+    style Workflow fill:transparent,stroke:#7c3aed,stroke-width:2px
 ```
 
 ---
@@ -167,7 +168,7 @@ pip install -r requirements.txt
 
 ### 3. Configure API credentials
 
-Create a `config.json` file in the project root:
+For the local notebook, create a `config.json` file in the project root:
 
 ```json
 {
@@ -177,6 +178,8 @@ Create a `config.json` file in the project root:
 ```
 
 > Tested against the Great Learning OpenAI-compatible proxy using `gpt-4o-mini` for the pipeline and `gpt-4o` for evaluation.
+
+For the Streamlit app, set `OPEN_API_KEY_DL` in the environment or in the Hugging Face Space’s Secrets. For a compatible proxy, also set `OPENAI_BASE_URL` to the provider’s `/v1` URL. The legacy name `OPENAI_API_BASE` also works. With no custom endpoint, the app uses the OpenAI API. The app falls back to local `config.json` when the environment key is absent. `OPENAI_MODEL` and `OPENAI_EMBEDDING_MODEL` optionally override `gpt-4o-mini` and `text-embedding-ada-002`.
 
 ### 4. Run the notebook
 
@@ -188,7 +191,7 @@ Open `notebooks/DualLens_Analytics.ipynb` and run all cells top-to-bottom.
 streamlit run app.py
 ```
 
-Opens at `http://localhost:8501`. The **Investment Ranking** tab loads instantly from `cache/ai_features.json` — no API key required. The **AI Q&A** tab makes live RAG calls and needs `config.json`.
+Opens at `http://localhost:8501`. The **Investment Ranking** tab reads prepared features from `cache/ai_features.json`. The **AI Q&A** tab uses the API credentials configured above for live RAG calls.
 
 - The PDF zip is automatically extracted to `data/Companies-AI-Initiatives/` on first run
 - Generated summaries, signal extractions, and explanations are cached in `cache/` — subsequent runs skip expensive LLM calls
@@ -215,7 +218,8 @@ DualLens-AI/
 │   ├── Companies-AI-Initiatives.zip      ← source PDFs (auto-extracted at runtime)
 │   └── Companies-AI-Initiatives/         ← extracted PDFs (GOOGL MSFT IBM NVDA AMZN)
 ├── docs/
-│   ├── HLD.md                             ← High-Level Design
+│   ├── SYSTEM_DESIGN.md                   ← Architecture and event sequence
+│   ├── HLD.md                             ← Original High-Level Design
 │   └── LLD.md                             ← Low-Level Design
 ├── cache/                                 ← generated at runtime; gitignored
 └── outputs/                               ← generated at runtime; gitignored

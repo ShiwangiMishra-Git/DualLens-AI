@@ -28,20 +28,20 @@ TICKER_NAMES = {"GOOGL": "Alphabet", "MSFT": "Microsoft", "IBM": "IBM",
                 "NVDA": "NVIDIA", "AMZN": "Amazon"}
 
 # ── credentials ───────────────────────────────────────────────────────────────
-# Local: put config.json at repo root with {"API_KEY": "...", "OPENAI_API_BASE": "..."}
-# HF Spaces: set OPEN_API_KEY_DL and OPENAI_BASE_URL as Secrets
+# Use environment credentials on Spaces and config.json as the local fallback.
 def _load_credentials() -> dict:
-    api_key  = os.environ.get("OPEN_API_KEY_DL", "")
-    base_url = os.environ.get("OPENAI_BASE_URL", "")
-    if os.path.exists(CONFIG_PATH):
-        with open(CONFIG_PATH) as f:
-            cfg = json.load(f)
-        api_key  = cfg.get("API_KEY",         api_key)
-        base_url = cfg.get("OPENAI_API_BASE", base_url)
-    # always overwrite — stale/empty env vars from parent shell must not win
-    os.environ["OPEN_API_KEY_DL"]  = api_key
-    os.environ["OPENAI_BASE_URL"] = base_url
-    return {"api_key": api_key, "base_url": base_url or None}
+    api_key = os.getenv("OPEN_API_KEY_DL", "").strip()
+    base_url = (
+        os.getenv("OPENAI_BASE_URL", "").strip()
+        or os.getenv("OPENAI_API_BASE", "").strip()
+    )
+    if not api_key and os.path.isfile(CONFIG_PATH):
+        with open(CONFIG_PATH, encoding="utf-8") as config_file:
+            config = json.load(config_file)
+        # Take the key and endpoint together from the same source.
+        api_key = (config.get("API_KEY") or "").strip()
+        base_url = (config.get("OPENAI_API_BASE") or "").strip()
+    return {"api_key": api_key, "base_url": base_url or "https://api.openai.com/v1"}
 
 _CREDS = _load_credentials()
 
@@ -177,7 +177,7 @@ def load_financial_data() -> pd.DataFrame:
 @st.cache_resource(show_spinner="Reading company AI documents for the first time — takes about 30 seconds…")
 def get_vectorstore():
     embedding_model = OpenAIEmbeddings(
-        model="text-embedding-ada-002",
+        model=os.getenv("OPENAI_EMBEDDING_MODEL", "").strip() or "text-embedding-ada-002",
         api_key=_CREDS["api_key"],
         base_url=_CREDS["base_url"],
     )
@@ -229,7 +229,8 @@ def rag_answer(question: str) -> str:
     context   = ". ".join(re.sub(r'(?<!\n)\n(?!\n)', ' ', d.page_content) for d in docs)
 
     llm = ChatOpenAI(
-        model="gpt-4o-mini", temperature=0, max_tokens=5000, frequency_penalty=1.2,
+        model=os.getenv("OPENAI_MODEL", "").strip() or "gpt-4o-mini",
+        temperature=0, max_tokens=5000, frequency_penalty=1.2,
         api_key=_CREDS["api_key"],
         base_url=_CREDS["base_url"],
     )
@@ -435,9 +436,9 @@ with tab_qa:
 
     if not _CREDS["api_key"]:
         st.warning(
-            "No API key found. Add a `config.json` at the repo root:\n"
+            "Set `OPEN_API_KEY_DL` and, for a custom provider, `OPENAI_BASE_URL` "
+            "or `OPENAI_API_BASE`. For local use, you can also add `config.json`:\n"
             "```json\n{\"API_KEY\": \"...\", \"OPENAI_API_BASE\": \"...\"}\n```\n"
-            "or set `OPEN_API_KEY_DL` and `OPENAI_BASE_URL` as environment variables."
         )
     else:
         with st.expander("Example questions"):
