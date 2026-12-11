@@ -29,9 +29,9 @@ TICKER_NAMES = {"GOOGL": "Alphabet", "MSFT": "Microsoft", "IBM": "IBM",
 
 # ── credentials ───────────────────────────────────────────────────────────────
 # Local: put config.json at repo root with {"API_KEY": "...", "OPENAI_API_BASE": "..."}
-# HF Spaces: set OPENAI_API_KEY and OPENAI_BASE_URL as Secrets
+# HF Spaces: set OPEN_API_KEY_DL and OPENAI_BASE_URL as Secrets
 def _load_credentials() -> dict:
-    api_key  = os.environ.get("OPENAI_API_KEY", "")
+    api_key  = os.environ.get("OPEN_API_KEY_DL", "")
     base_url = os.environ.get("OPENAI_BASE_URL", "")
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH) as f:
@@ -39,7 +39,7 @@ def _load_credentials() -> dict:
         api_key  = cfg.get("API_KEY",         api_key)
         base_url = cfg.get("OPENAI_API_BASE", base_url)
     # always overwrite — stale/empty env vars from parent shell must not win
-    os.environ["OPENAI_API_KEY"]  = api_key
+    os.environ["OPEN_API_KEY_DL"]  = api_key
     os.environ["OPENAI_BASE_URL"] = base_url
     return {"api_key": api_key, "base_url": base_url or None}
 
@@ -437,7 +437,7 @@ with tab_qa:
         st.warning(
             "No API key found. Add a `config.json` at the repo root:\n"
             "```json\n{\"API_KEY\": \"...\", \"OPENAI_API_BASE\": \"...\"}\n```\n"
-            "or set `OPENAI_API_KEY` and `OPENAI_BASE_URL` as environment variables."
+            "or set `OPEN_API_KEY_DL` and `OPENAI_BASE_URL` as environment variables."
         )
     else:
         with st.expander("Example questions"):
