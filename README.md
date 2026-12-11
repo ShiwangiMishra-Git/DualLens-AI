@@ -75,6 +75,10 @@ flowchart TD
     style Workflow fill:transparent,stroke:#7c3aed,stroke-width:2px
 ```
 
+### Deep dives
+
+Read the [full design deep dives](docs/SYSTEM_DESIGN.md#5-deep-dives).
+
 ---
 
 ## Pipeline Workflow
