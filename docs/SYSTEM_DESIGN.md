@@ -2,8 +2,6 @@
 
 DualLens compares five technology companies using financial metrics and signals extracted from company AI initiative documents. The notebook prepares qualitative evidence and runs evaluations. The Streamlit app displays rankings, answers document questions, and charts financial data. [Live demo](https://huggingface.co/spaces/shivMi/DualLens-AI) · [Original HLD](HLD.md) · [Low-level design](LLD.md)
 
-This walkthrough follows [Hello Interview’s Agentic System Design Delivery Framework](https://www.hellointerview.com/learn/agentic-system-design/in-a-hurry/delivery).
-
 ## 1. Requirements
 
 ### Functional requirements
