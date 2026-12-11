@@ -149,6 +149,8 @@ Three LLM-as-Judge (`gpt-4o`) evaluations are run at the end of the notebook:
 
 The RAG pipeline is separately evaluated for Groundedness (5/5) and Relevance (5/5) across six test questions, including a correct scope-refusal for an out-of-scope company.
 
+See the [demo timing report](docs/demo-timing-report.md) for benchmark results and recommendations.
+
 ---
 
 ## Setup Instructions
